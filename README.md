@@ -4,6 +4,7 @@ Página web que muestra la marea en Bueu (ría de Pontevedra): https://oterofrei
 
 - Altura del agua actual, medida por el mareógrafo de Marín, y si sube o baja (cm/h).
 - Próximas pleamares y bajamares oficiales, y curva de ayer a pasado mañana.
+- Fase de la luna, próximas fases y periodos lunares mayores y menores de cada día.
 - Viento, olas y lluvia en `tiempo/`, comparando cinco modelos.
 - Se actualiza sola cada 5 minutos. Tema oscuro y botón «Rojo noche».
 

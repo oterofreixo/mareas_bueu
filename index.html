@@ -60,6 +60,19 @@ h2{font-size:20px;margin:26px 0 10px}
 .src a{color:var(--water)}
 .src p{margin:6px 0}
 #err{display:none;margin-top:12px;padding:12px 16px;border-radius:12px;border:1px solid var(--acc);color:var(--acc)}
+.moon{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}
+.moon>svg{flex:none;width:84px;height:84px}
+.moon .mt{font-size:26px;font-weight:700;line-height:1.15}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin-top:10px}
+.per{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.per.on{border-color:var(--acc)}
+.per .k{font-size:15px;font-weight:700;color:var(--dim)}
+.per.maj .k{color:var(--acc)}
+.per .t{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.per .h{font-size:15px;color:var(--dim)}
+.per .ph{display:flex;align-items:center;gap:12px}
+.per .ph svg{flex:none;width:36px;height:36px}
+h3{font-size:17px;margin:20px 0 0}
 @media(max-width:640px){.now{grid-template-columns:minmax(0,1fr)}body{font-size:16px}}
 @media(prefers-reduced-motion:no-preference){.pulse{animation:p 2s ease-in-out infinite}@keyframes p{50%{opacity:.35}}}
 </style>
@@ -100,10 +113,18 @@ h2{font-size:20px;margin:26px 0 10px}
 <h2>Próximas pleamares y bajamares · previsión oficial</h2>
 <div class="ext" id="ext"></div>
 
+<h2>Luna · <span id="mDay"></span></h2>
+<div class="card moon" id="moon"></div>
+<h3>Periodos lunares del día</h3>
+<div class="mgrid" id="mPer"></div>
+<h3>Próximas fases</h3>
+<div class="mgrid" id="mPh"></div>
+
 <div class="src">
   <p><b>Altura medida:</b> mareógrafo de Marín (Puertos del Estado), a unos 12 km de Bueu en la misma ría, a través de <a href="https://www.ioc-sealevelmonitoring.org/station.php?code=mari" target="_blank" rel="noopener">IOC Sea Level Monitoring</a>. Datos brutos no validados. Bueu no tiene mareógrafo propio.</p>
   <p><b>Pleamares y bajamares:</b> predicción oficial del <a href="https://ideihm.covam.es/" target="_blank" rel="noopener">Instituto Hidrográfico de la Marina</a> para el puerto de Marín, © IHM. La curva entre ellas es una aproximación senoidal.</p>
   <p>La predicción solo cuenta la marea astronómica. Con borrasca o viento fuerte del sur el agua real puede quedar varios decímetros por encima, y con altas presiones por debajo.</p>
+  <p><b>Luna:</b> fases, salida, puesta y paso por el punto más alto calculados para Bueu en la propia página. Periodo mayor: una hora antes y después del paso de la luna por lo más alto o lo más bajo. Periodo menor: media hora antes y después de su salida o puesta. Es una tradición de pesca (teoría solunar), sin garantía científica. Las mareas vivas llegan uno o dos días después de la luna nueva y la llena; las muertas, después de los cuartos.</p>
   <p class="warn">Orientativo. En Bueu puede haber pequeñas diferencias de hora y altura respecto a Marín. Para navegar usa las publicaciones oficiales.</p>
   <p id="upd"></p>
 </div>
@@ -260,8 +281,51 @@ fig.addEventListener('keydown',e=>{if(!G||(e.key!=='ArrowLeft'&&e.key!=='ArrowRi
   if(curT==null||curT<G.t0||curT>G.t1)curT=dayOff===0?Math.round(Date.now()/(5*60e3))*5*60e3:G.t0+12*H;
   curT=Math.min(Math.max(curT+step,G.t0),G.t1);drawCur()});
 for(const b of document.querySelectorAll('#days button'))b.addEventListener('click',()=>{
-  dayOff=+b.dataset.d;curT=null;for(const o of document.querySelectorAll('#days button'))o.setAttribute('aria-pressed',o===b?'true':'false');draw()});
+  dayOff=+b.dataset.d;curT=null;for(const o of document.querySelectorAll('#days button'))o.setAttribute('aria-pressed',o===b?'true':'false');draw();moon()});
 const ro=new ResizeObserver(draw);ro.observe($('chart'));
+
+// --- Luna: posición según Meeus (serie abreviada), calculada en el navegador para el puerto de Bueu
+const LAT=42.327,LON=-8.785,RAD=Math.PI/180,sn=x=>Math.sin(x*RAD),co=x=>Math.cos(x*RAD),wrap=x=>((x+180)%360+360)%360-180;
+function moonPos(t){
+  const T=(t/86400e3+2440587.5+69/86400-2451545)/36525,L=218.3164477+481267.88123421*T,D=297.8501921+445267.1114034*T,M=357.5291092+35999.0502909*T,N=134.9633964+477198.8675055*T,F=93.272095+483202.0175233*T;
+  const lon=L+6.288774*sn(N)+1.274027*sn(2*D-N)+.658314*sn(2*D)+.213618*sn(2*N)-.185116*sn(M)-.114332*sn(2*F)+.058793*sn(2*D-2*N)+.057066*sn(2*D-M-N)+.053322*sn(2*D+N)+.045758*sn(2*D-M)-.040923*sn(M-N)-.03472*sn(D)-.030383*sn(M+N)+.015327*sn(2*D-2*F)-.012528*sn(N+2*F)+.01098*sn(N-2*F)+.010675*sn(4*D-N)+.010034*sn(3*N)+.008548*sn(4*D-2*N)-.007888*sn(2*D+M-N)-.006766*sn(2*D+M)-.005163*sn(D-N)+.004987*sn(D+M)+.004036*sn(2*D-M+N);
+  const lat=5.128122*sn(F)+.280602*sn(N+F)+.277693*sn(N-F)+.173237*sn(2*D-F)+.055413*sn(2*D-N+F)+.046271*sn(2*D-N-F)+.032573*sn(2*D+F)+.017198*sn(2*N+F)+.009266*sn(2*D+N-F)+.008822*sn(2*N-F);
+  const km=385000.56-20905.355*co(N)-3699.111*co(2*D-N)-2955.968*co(2*D)-569.925*co(2*N);
+  const sun=280.46646+36000.76983*T+1.914602*sn(M)+.019993*sn(2*M)+.000289*sn(3*M)-.00569;
+  const e=23.4393-.013*T,ra=Math.atan2(sn(lon)*co(e)-Math.tan(lat*RAD)*sn(e),co(lon))/RAD,dec=Math.asin(sn(lat)*co(e)+co(lat)*sn(e)*sn(lon))/RAD;
+  const ha=wrap(280.46061837+360.98564736629*(t/86400e3+2440587.5-2451545)+LON-ra);
+  const alt=Math.asin(sn(LAT)*sn(dec)+co(LAT)*co(dec)*co(ha))/RAD,par=Math.asin(6378.14/km)/RAD;
+  return{el:((lon-sun)%360+360)%360,ill:(1-co(lat)*co(lon-sun))/2,ha,up:alt-(.7275*par-.5667),km};
+}
+// instante en que f pasa de negativo a positivo (o al revés) entre a y b
+function root(f,a,b){const s=f(a)<0;while(b-a>5e3){const m=(a+b)/2;(f(m)<0)===s?a=m:b=m}return (a+b)/2}
+const PH=['Luna nueva','Cuarto creciente','Luna llena','Cuarto menguante'];
+function phases(from,to){const out=[],st=6*H;for(let t=from;t<to;t+=st)for(let q=0;q<4;q++){const f=x=>wrap(moonPos(x).el-q*90),a=f(t),b=f(t+st);if(a<0&&b>=0&&b-a<90){const r=root(f,t,t+st);if(r<to)out.push({t:r,q})}}return out}
+function moonDay(t0,t1){
+  const ev=[],st=10*60e3;
+  // se busca con margen: un periodo centrado justo fuera del día también puede entrar en él
+  for(let t=t0-H;t<t1+H;t+=st){const a=moonPos(t),b=moonPos(t+st);
+    if(a.up<0!==b.up<0)ev.push({t:root(x=>moonPos(x).up,t,t+st),k:a.up<0?'rise':'set'});
+    if(a.ha<0&&b.ha>=0)ev.push({t:root(x=>moonPos(x).ha,t,t+st),k:'top'});
+    if(a.ha>0&&b.ha<0)ev.push({t:root(x=>wrap(moonPos(x).ha+180),t,t+st),k:'low'})}
+  return ev.map(e=>{const maj=e.k==='top'||e.k==='low',w=maj?H:H/2;return{...e,maj,a:e.t-w,b:e.t+w}}).filter(e=>e.b>t0&&e.a<t1).sort((x,y)=>x.t-y.t);
+}
+function moonSvg(el){const w=el>180,c=co(el),r=44;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" fill="var(--line)" stroke="var(--dim)" stroke-width="1.5"/><path ${w?'transform="matrix(-1 0 0 1 100 0)"':''} d="M50 ${50-r}A${r} ${r} 0 0 1 50 ${50+r}A${(Math.abs(c)*r).toFixed(2)} ${r} 0 0 ${c>0?0:1} 50 ${50-r}Z" fill="var(--ink)"/></svg>`}
+const EV={rise:'Salida de la luna',set:'Puesta de la luna',top:'Luna en lo más alto',low:'Luna en lo más bajo (bajo el horizonte)'};
+let MC={};
+function moon(){
+  const now=Date.now(),t0=dayStart(dayStart(now)+dayOff*24*H+12*H),t1=dayStart(t0+36*H);
+  if(MC.t0!==t0)MC={t0,ev:moonDay(t0,t1),ph:phases(t0,t1)[0]};
+  if(!MC.next||MC.next[0].t<now)MC.next=phases(now,now+32*24*H).slice(0,4);
+  const p=moonPos(dayOff===0?now:t0+12*H),q=MC.ph;
+  const name=q?PH[q.q]:p.el<90?'Luna creciente':p.el<180?'Gibosa creciente':p.el<270?'Gibosa menguante':'Luna menguante';
+  const tv=extrema(t0,t1).map(e=>e.v),rg=tv.length>2?Math.max(...tv)-Math.min(...tv):NaN;
+  $('mDay').textContent=fmtDay.format(t0+12*H);
+  $('moon').innerHTML=moonSvg(p.el)+`<div><div class="mt">${name}</div><div class="lbl">${q?'Fase exacta a las '+fmtT.format(q.t)+' · ':''}${Math.round(p.ill*100)} % iluminada · ${p.el<180?'creciendo':'menguando'}</div>${isFinite(rg)?`<div class="lbl">Diferencia entre pleamar y bajamar ese día: hasta ${m2(rg)} m</div>`:''}</div>`;
+  $('mPer').innerHTML=MC.ev.map(e=>{const on=now>=e.a&&now<e.b;return `<div class="per${e.maj?' maj':''}${on?' on':''}"><div class="k">${e.maj?'Periodo mayor':'Periodo menor'}${on?' · ahora':''}</div><div class="t">${fmtT.format(e.a)} – ${fmtT.format(e.b)}</div><div class="h">${EV[e.k]} · ${fmtT.format(e.t)}</div></div>`}).join('');
+  $('mPh').innerHTML=MC.next.map(e=>`<div class="per"><div class="ph">${moonSvg(e.q*90+.01)}<div><div class="k">${PH[e.q]}</div><div class="h">${fmtDay.format(e.t)} · ${fmtT.format(e.t)}</div></div></div></div>`).join('');
+}
 
 async function load(){
   const [o,m]=await Promise.allSettled([loadObs(),loadTide()]);
@@ -272,11 +336,12 @@ async function load(){
   if(m.status==='rejected'||!m.value.ok)errs.push('No llega toda la previsión del IHM.');
   $('err').textContent=errs.length?errs.join(' ')+' Se reintenta en 5 minutos (comprueba la conexión).':'';
   $('err').style.display=errs.length?'block':'none';
-  S.ready=true;render();
+  S.ready=true;render();moon();
 }
+moon();
 load();
 setInterval(load,REFRESH);
-setInterval(()=>{if(S.ready)render()},60e3);
+setInterval(()=>{if(S.ready)render();moon()},60e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
 </script>
